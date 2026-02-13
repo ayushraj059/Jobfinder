@@ -2,69 +2,121 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>My Website</title>
+    <title>Modern Landing Page</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
+
     <style>
-        body {
-            font-family: Arial, sans-serif;
+        * {
             margin: 0;
             padding: 0;
-            background-color: #f4f4f4;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+        }
+
+        nav {
+            background: #222;
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        nav ul {
+            list-style: none;
+            display: flex;
+        }
+
+        nav ul li {
+            margin-left: 20px;
+        }
+
+        nav ul li a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .hero {
+            height: 90vh;
+            background: linear-gradient(to right, #007bff, #00c6ff);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
             text-align: center;
         }
 
-        header {
-            background-color: #333;
-            color: white;
-            padding: 20px 0;
+        .hero h1 {
+            font-size: 48px;
         }
 
-        main {
-            padding: 40px 20px;
-        }
-
-        button {
-            padding: 10px 20px;
+        .hero button {
+            margin-top: 20px;
+            padding: 12px 25px;
             font-size: 16px;
             border: none;
-            background-color: #007BFF;
-            color: white;
+            background: white;
+            color: #007bff;
             cursor: pointer;
-            border-radius: 5px;
+            border-radius: 25px;
         }
 
-        button:hover {
-            background-color: #0056b3;
+        .section {
+            padding: 60px 20px;
+            text-align: center;
+        }
+
+        .section:nth-child(even) {
+            background: #f4f4f4;
         }
 
         footer {
-            margin-top: 40px;
-            padding: 15px;
-            background-color: #222;
+            background: #222;
             color: white;
+            text-align: center;
+            padding: 15px;
         }
     </style>
 </head>
 <body>
 
-<header>
-    <h1>Welcome to My Website</h1>
-</header>
+<nav>
+    <div><strong>MyBrand</strong></div>
+    <ul>
+        <li><a href="#home">Home</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#contact">Contact</a></li>
+    </ul>
+</nav>
 
-<main>
-    <h2>Hello, World!</h2>
-    <p>This is a simple index.html template.</p>
-    <button onclick="showMessage()">Click Me</button>
-</main>
+<section class="hero" id="home">
+    <h1>Build Something Amazing</h1>
+    <p>Simple responsive landing page template.</p>
+    <button onclick="scrollToSection()">Learn More</button>
+</section>
+
+<section class="section" id="about">
+    <h2>About Us</h2>
+    <p>We create modern and responsive web designs using HTML, CSS, and JavaScript.</p>
+</section>
+
+<section class="section" id="contact">
+    <h2>Contact</h2>
+    <p>Email: example@email.com</p>
+</section>
 
 <footer>
-    <p>&copy; 2026 My Website. All rights reserved.</p>
+    <p>&copy; 2026 MyBrand. All rights reserved.</p>
 </footer>
 
 <script>
-    function showMessage() {
-        alert("Thanks for clicking!");
+    function scrollToSection() {
+        document.getElementById("about").scrollIntoView({ behavior: "smooth" });
     }
 </script>
 
