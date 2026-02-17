@@ -1,108 +1,206 @@
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Tuple
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
-from app.utils.text_processing import preprocess_text
+import re
+from collections import Counter
 
 class RecommendationEngine:
     def __init__(self):
         self.vectorizer = TfidfVectorizer(
             max_features=1000,
             stop_words='english',
-            preprocessor=preprocess_text
+            lowercase=True,
+            analyzer='word',
+            token_pattern=r'(?u)\b[A-Za-z]+\b'
         )
-    
-    def calculate_similarity(self, user_skills: List[str], job_descriptions: List[str]) -> np.ndarray:
-        """Calculate TF-IDF similarity between user skills and job descriptions"""
-        if not user_skills or not job_descriptions:
-            return np.zeros(len(job_descriptions))
+        
+        # Common tech skills for extraction
+        self.common_skills = {
+            'programming_languages': ['python', 'java', 'javascript', 'typescript', 'c++', 'c#', 'ruby', 'php', 'swift', 'kotlin', 'go', 'rust', 'scala'],
+            'frameworks': ['react', 'angular', 'vue', 'django', 'flask', 'spring', 'node.js', 'express', 'tensorflow', 'pytorch', 'keras'],
+            'databases': ['sql', 'mysql', 'postgresql', 'mongodb', 'redis', 'elasticsearch', 'cassandra', 'dynamodb'],
+            'cloud': ['aws', 'azure', 'gcp', 'docker', 'kubernetes', 'jenkins', 'terraform', 'ansible'],
+            'frontend': ['html', 'css', 'sass', 'less', 'bootstrap', 'tailwind', 'webpack', 'babel'],
+            'data_science': ['machine learning', 'data analysis', 'nlp', 'computer vision', 'statistics', 'pandas', 'numpy', 'scikit-learn'],
+            'soft_skills': ['leadership', 'communication', 'teamwork', 'problem solving', 'critical thinking', 'project management']
+        }
+        
+        # Flatten skills list
+        self.all_skills = [skill.lower() for category in self.common_skills.values() for skill in category]
 
-        # Combine user skills into a single query
-        user_query = " ".join(user_skills)
+    def extract_skills_from_text(self, text: str) -> List[str]:
+        """Extract skills from text using pattern matching"""
+        text_lower = text.lower()
+        found_skills = []
         
-        # Prepare documents for vectorization
-        documents = [user_query] + job_descriptions
+        for skill in self.all_skills:
+            if skill in text_lower:
+                found_skills.append(skill)
         
-        try:
-            # Transform documents to TF-IDF matrix
-            tfidf_matrix = self.vectorizer.fit_transform(documents)
-            
-            # Calculate cosine similarity between user query and each job
-            similarities = cosine_similarity(tfidf_matrix[0:1], tfidf_matrix[1:]).flatten()
-            return similarities
-        except ValueError:
-            # Handle cases with empty vocabulary or other scikit-learn issues
-            return np.zeros(len(job_descriptions))
-    
-    def rank_jobs(self, jobs: List[Dict], user_skills: List[str], 
+        return list(set(found_skills))  # Remove duplicates
+
+    def calculate_skill_match(self, user_skills: List[str], job_skills: List[str]) -> Tuple[float, List[str], List[str]]:
+        """
+        Calculate skill match percentage and return matching and missing skills
+        Returns: (match_percentage, matching_skills, missing_skills)
+        """
+        if not user_skills:
+            return 0, [], []
+        
+        # Normalize skills to lowercase
+        user_skills_norm = [skill.lower() for skill in user_skills]
+        job_skills_norm = [skill.lower() for skill in job_skills]
+        
+        # Find matching skills
+        matching_skills = []
+        for user_skill in user_skills_norm:
+            for job_skill in job_skills_norm:
+                if user_skill in job_skill or job_skill in user_skill:
+                    matching_skills.append(user_skill)
+                    break
+        
+        # Find missing skills (job skills not in user skills)
+        missing_skills = []
+        for job_skill in job_skills_norm:
+            found = False
+            for user_skill in user_skills_norm:
+                if user_skill in job_skill or job_skill in user_skill:
+                    found = True
+                    break
+            if not found:
+                missing_skills.append(job_skill)
+        
+        # Calculate match percentage
+        if job_skills_norm:
+            match_percentage = (len(matching_skills) / max(len(job_skills_norm), 1)) * 100
+        else:
+            match_percentage = len(matching_skills) * 10  # If job has no skills listed, base on matching count
+        
+        return min(match_percentage, 100), matching_skills, missing_skills[:5]  # Return top 5 missing skills
+
+    def rank_jobs(self, jobs: List[Dict], user_skills: List[str] = None, 
                   preferred_location: str = None, 
-                  salary_range: tuple = None) -> List[Dict]:
-        """Rank jobs based on multiple factors"""
+                  salary_range: tuple = None,
+                  search_query: str = None) -> List[Dict]:
+        """
+        Rank jobs based on multiple factors - ALWAYS returns jobs with scores
+        """
         if not jobs:
             return []
         
-        # Extract job descriptions
-        job_descriptions = [job.get("description", "") or "" for job in jobs]
+        if user_skills is None:
+            user_skills = []
         
-        # Calculate skill similarity
-        if user_skills:
-            similarities = self.calculate_similarity(user_skills, job_descriptions)
-        else:
-            similarities = np.ones(len(jobs)) * 0.5 # Default score if no skills provided
+        # Normalize user skills
+        user_skills = [skill.lower() for skill in user_skills]
         
-        # Calculate scores for each job
+        # Extract skills from search query if provided
+        query_skills = []
+        if search_query:
+            query_skills = self.extract_skills_from_text(search_query)
+            # Add query skills to user skills for better matching
+            user_skills = list(set(user_skills + query_skills))
+        
         scored_jobs = []
-        for i, job in enumerate(jobs):
-            score = similarities[i] * 100  # Base score from skill similarity
+        
+        for job in jobs:
+            # Extract skills from job if not present
+            job_skills = job.get('skills', [])
+            if not job_skills and job.get('description'):
+                job_skills = self.extract_skills_from_text(job['description'])
+            
+            # Calculate skill match
+            match_percentage, matching_skills, missing_skills = self.calculate_skill_match(user_skills, job_skills)
+            
+            # Base score from skill match
+            score = match_percentage
+            
+            # Title match boost (if search query exists)
+            if search_query and job.get('title'):
+                title_lower = job['title'].lower()
+                query_words = search_query.lower().split()
+                title_match = sum(1 for word in query_words if word in title_lower)
+                score += title_match * 5
             
             # Location boost
-            if preferred_location and job.get("location") and preferred_location.lower() in job.get("location", "").lower():
-                score += 20
+            location_score = 0
+            if preferred_location and job.get('location'):
+                if preferred_location.lower() in job['location'].lower():
+                    location_score = 15
+                elif any(city in job['location'].lower() for city in ['remote', 'anywhere', 'virtual']):
+                    location_score = 10
+            score += location_score
             
             # Salary boost
-            if salary_range:
+            salary_score = 0
+            if salary_range and job.get('salary_min') and job.get('salary_max'):
                 min_salary, max_salary = salary_range
-                job_salary_min = job.get("salary_min")
-                job_salary_max = job.get("salary_max")
+                job_min = job.get('salary_min', 0)
+                job_max = job.get('salary_max', float('inf'))
                 
-                # Check cleanliness of data
-                if job_salary_min is None: job_salary_min = 0
-                if job_salary_max is None: job_salary_max = float('inf')
-                if min_salary is None: min_salary = 0
-                if max_salary is None: max_salary = float('inf')
-
-                if job_salary_max >= min_salary and job_salary_min <= max_salary:
-                    score += 30
+                if job_max >= min_salary and job_min <= max_salary:
+                    # Calculate how well salary matches
+                    overlap_min = max(min_salary, job_min)
+                    overlap_max = min(max_salary, job_max)
+                    if overlap_max > overlap_min:
+                        overlap_range = overlap_max - overlap_min
+                        total_range = max_salary - min_salary
+                        salary_score = (overlap_range / max(total_range, 1)) * 20
+            score += salary_score
             
-            # Keyword matching boost (simple)
-            if user_skills:
-                job_text = f"{job.get('title', '')} {job.get('description', '')}".lower()
-                matching_skills = sum(1 for skill in user_skills if skill.lower() in job_text)
-                score += matching_skills * 10
+            # Always ensure minimum score for showing job
+            score = max(score, 1)  # Minimum score of 1 ensures job is shown
             
+            # Create enhanced job object with match details
             job_copy = job.copy()
-            job_copy["relevance_score"] = round(min(score, 100), 2)
+            job_copy.update({
+                'relevance_score': round(min(score, 100), 2),
+                'matching_skills': matching_skills[:5],  # Top 5 matching skills
+                'missing_skills': missing_skills[:5],    # Top 5 skills to learn
+                'skill_match_percentage': round(match_percentage, 2),
+                'location_match': location_score > 0,
+                'salary_match': salary_score > 0
+            })
+            
             scored_jobs.append(job_copy)
         
-        # Sort by relevance score
-        ranked_jobs = sorted(scored_jobs, key=lambda x: x["relevance_score"], reverse=True)
+        # Sort by relevance score (highest first)
+        ranked_jobs = sorted(scored_jobs, key=lambda x: x['relevance_score'], reverse=True)
         
         return ranked_jobs
-    
-    def extract_skills_from_query(self, query: str) -> List[str]:
-        """Extract potential skills from search query"""
-        # This could be enhanced with NLP or skill database
-        common_skills = [
-            "python", "java", "javascript", "react", "node", "sql", "mongodb",
-            "aws", "docker", "kubernetes", "machine learning", "data science",
-            "frontend", "backend", "fullstack", "devops", "agile", "scrum"
-        ]
+
+    def get_skill_gap_analysis(self, user_skills: List[str], jobs: List[Dict]) -> Dict:
+        """
+        Analyze skill gaps across all jobs
+        """
+        if not user_skills or not jobs:
+            return {}
         
-        query_lower = query.lower()
-        extracted_skills = []
+        # Collect all missing skills across jobs
+        all_missing_skills = []
+        for job in jobs:
+            if 'missing_skills' in job:
+                all_missing_skills.extend(job['missing_skills'])
         
-        for skill in common_skills:
-            if skill in query_lower:
-                extracted_skills.append(skill)
+        # Count frequency of missing skills
+        skill_counter = Counter(all_missing_skills)
         
-        return extracted_skills
+        # Get top missing skills
+        top_missing = skill_counter.most_common(10)
+        
+        # Group jobs by match percentage
+        high_match_jobs = [job for job in jobs if job.get('relevance_score', 0) >= 70]
+        medium_match_jobs = [job for job in jobs if 40 <= job.get('relevance_score', 0) < 70]
+        low_match_jobs = [job for job in jobs if job.get('relevance_score', 0) < 40]
+        
+        return {
+            'top_skills_to_learn': [skill for skill, count in top_missing],
+            'skill_frequencies': dict(skill_counter.most_common(20)),
+            'job_distribution': {
+                'high_match': len(high_match_jobs),
+                'medium_match': len(medium_match_jobs),
+                'low_match': len(low_match_jobs)
+            },
+            'total_jobs_analyzed': len(jobs)
+        }

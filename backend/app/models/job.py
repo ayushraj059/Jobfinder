@@ -1,25 +1,13 @@
 from datetime import datetime
-from pydantic import BaseModel, Field
-from typing import Optional, List, Union
+from pydantic import BaseModel, Field, ConfigDict, BeforeValidator
+from typing import Optional, List, Union, Annotated
 from bson import ObjectId
 
-class PyObjectId(ObjectId):
-    @classmethod
-    def __get_validators__(cls):
-        yield cls.validate
-
-    @classmethod
-    def validate(cls, v):
-        if not ObjectId.is_valid(v):
-            raise ValueError("Invalid objectid")
-        return ObjectId(v)
-
-    @classmethod
-    def __modify_schema__(cls, field_schema):
-        field_schema.update(type="string")
+# Pydantic v2 compatible ObjectId
+PyObjectId = Annotated[str, BeforeValidator(str)]
 
 class JobModel(BaseModel):
-    id: Optional[PyObjectId] = Field(default_factory=PyObjectId, alias="_id")
+    id: Optional[PyObjectId] = Field(default=None, alias="_id")
     title: str
     company: str
     location: str
@@ -35,11 +23,10 @@ class JobModel(BaseModel):
     source: str
     external_id: str
 
-    class Config:
-        allow_population_by_field_name = True
-        arbitrary_types_allowed = True
-        json_encoders = {ObjectId: str}
-        schema_extra = {
+    model_config = ConfigDict(
+        populate_by_name=True,
+        arbitrary_types_allowed=True,
+        json_schema_extra={
             "example": {
                 "title": "Senior Python Developer",
                 "company": "Tech Corp",
@@ -48,16 +35,17 @@ class JobModel(BaseModel):
                 "skills": ["Python", "FastAPI", "MongoDB"]
             }
         }
+    )
 
 class SearchHistoryModel(BaseModel):
-    id: Optional[PyObjectId] = Field(default_factory=PyObjectId, alias="_id")
+    id: Optional[PyObjectId] = Field(default=None, alias="_id")
     query: str
     location: Optional[str] = None
     skills: List[str] = []
     results_count: int
     searched_at: datetime = Field(default_factory=datetime.utcnow)
     
-    class Config:
-        allow_population_by_field_name = True
-        arbitrary_types_allowed = True
-        json_encoders = {ObjectId: str}
+    model_config = ConfigDict(
+        populate_by_name=True,
+        arbitrary_types_allowed=True
+    )

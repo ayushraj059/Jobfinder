@@ -143,44 +143,83 @@ async def search_jobs(request: SearchRequest):
 
 @app.post("/api/recommendations")
 async def get_recommendations(request: RecommendationRequest):
-    """Get personalized job recommendations based on skills"""
+    """Get personalized job recommendations based on skills - ALWAYS returns jobs"""
     try:
-        # Fetch recent jobs from database
-        jobs = []
-        if jobs_collection is not None:
-            recent_jobs = list(jobs_collection.find().sort("created_at", -1).limit(100))
-            if recent_jobs:
-                jobs = recent_jobs
+        # Always fetch jobs, even if no skills provided
+        jobs = await job_api_service.get_jobs(
+            query="software developer",  # Default search
+            location=request.preferred_location or ""
+        )
         
-        if not jobs:
-            # If no jobs in DB, fetch from API with a generic query based on skills
-            query = request.skills[0] if request.skills else "developer"
-            jobs = await job_api_service.get_jobs(query, request.preferred_location or "")
-        
-        # Convert ObjectId to string for JSON serialization (if coming from DB)
-        for job in jobs:
-            if "_id" in job:
-                job["_id"] = str(job["_id"])
-        
-        # Get recommendations
+        # Get recommendations with skill matching
         recommended_jobs = recommendation_engine.rank_jobs(
             jobs=jobs,
-            user_skills=request.skills,
+            user_skills=request.skills or [],  # Empty list if no skills
             preferred_location=request.preferred_location,
-            salary_range=(request.salary_min, request.salary_max) if (request.salary_min or request.salary_max) else None
+            salary_range=(request.salary_min, request.salary_max) if request.salary_min or request.salary_max else None,
+            search_query=" ".join(request.skills) if request.skills else None
+        )
+        
+        # Get skill gap analysis
+        skill_analysis = recommendation_engine.get_skill_gap_analysis(
+            user_skills=request.skills or [],
+            jobs=recommended_jobs
         )
         
         return {
-            "recommendations": recommended_jobs[:20],  # Top 20 recommendations
+            "success": True,
+            "recommendations": recommended_jobs[:50],  # Top 50 recommendations
             "total": len(recommended_jobs),
-            "based_on": {
-                "skills": request.skills,
-                "location": request.preferred_location
+            "analysis": {
+                "user_skills": request.skills or [],
+                "skills_detected": len(request.skills or []) > 0,
+                "skill_analysis": skill_analysis,
+                "message": get_recommendation_message(len(recommended_jobs), request.skills)
             }
         }
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # Even on error, return some jobs
+        print(f"Recommendations error: {str(e)}")
+        
+        # Try to get any jobs
+        try:
+            fallback_jobs = await job_api_service.get_jobs()
+            return {
+                "success": True,
+                "recommendations": fallback_jobs[:20],
+                "total": len(fallback_jobs),
+                "analysis": {
+                    "user_skills": request.skills or [],
+                    "skills_detected": False,
+                    "message": "Showing general job listings. Add skills for personalized matches."
+                }
+            }
+        except:
+            return {
+                "success": False,
+                "recommendations": [],
+                "total": 0,
+                "analysis": {
+                    "message": "Unable to fetch jobs at the moment. Please try again later."
+                }
+            }
+
+def get_recommendation_message(job_count: int, skills: List[str]) -> str:
+    """Generate appropriate message based on results"""
+    if job_count == 0:
+        return "No jobs found matching your criteria. Try broadening your search."
+    
+    if not skills:
+        return f"Found {job_count} jobs. Add your skills to get personalized matches!"
+    
+    if job_count < 5:
+        return f"Found {job_count} jobs. Consider adding more skills to see more matches."
+    
+    if job_count > 20:
+        return f"Found {job_count} relevant jobs based on your skills!"
+    
+    return f"Found {job_count} jobs matching your profile."
 
 @app.get("/api/jobs/{job_id}")
 async def get_job_details(job_id: str):
