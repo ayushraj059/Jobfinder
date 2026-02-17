@@ -10,9 +10,7 @@ import {
     FaBuilding,
     FaStar,
     FaHeart,
-    FaShare,
-    FaExclamationCircle,
-    FaCheckCircle
+    FaShare
 } from 'react-icons/fa';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -32,146 +30,139 @@ export default function JobCard({ job }) {
         return 'from-red-500 to-pink-500';
     };
 
-    // Helper for skill match color
-    const getSkillMatchColor = (score) => {
-        if (score >= 80) return 'text-green-600 bg-green-50 border-green-200';
-        if (score >= 50) return 'text-yellow-600 bg-yellow-50 border-yellow-200';
-        return 'text-red-600 bg-red-50 border-red-200';
-    };
-
     return (
         <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             whileHover={{ y: -5 }}
-            className="bg-white rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-100"
+            className="bg-white rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden"
         >
-            {/* Gradient Header based on Match Score */}
-            <div className={`h-1.5 bg-gradient-to-r ${job.relevance_score ? getMatchColor(job.relevance_score) : 'from-primary-500 to-secondary-500'}`} />
+            {/* Gradient Header */}
+            <div className={`h-2 bg-gradient-to-r ${job.relevance_score ? getMatchColor(job.relevance_score) : 'from-primary-500 to-secondary-500'
+                }`} />
 
-            <div className="p-5">
+            <div className="p-6">
                 {/* Header with Actions */}
-                <div className="flex justify-between items-start mb-3">
+                <div className="flex justify-between items-start mb-4">
                     <div className="flex-1">
-                        <div className="flex flex-wrap items-center gap-2 mb-1">
-                            <h3 className="text-lg font-bold text-gray-900 hover:text-primary-600 transition-colors line-clamp-1" title={job.title}>
+                        <div className="flex items-center space-x-3 mb-2">
+                            <h3 className="text-xl font-bold text-gray-900 hover:text-primary-600 transition-colors">
                                 <Link to={`/job/${job._id}`}>{job.title}</Link>
                             </h3>
-                            {job.relevance_score !== undefined && (
+                            {job.relevance_score && (
                                 <motion.span
                                     initial={{ scale: 0 }}
                                     animate={{ scale: 1 }}
-                                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold text-white bg-gradient-to-r ${getMatchColor(job.relevance_score)} shadow-sm`}
+                                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold text-white bg-gradient-to-r ${getMatchColor(job.relevance_score)}`}
                                 >
-                                    {Math.round(job.relevance_score)}% Match
+                                    {job.relevance_score}% Match
                                 </motion.span>
                             )}
                         </div>
-                        <div className="flex items-center space-x-2 text-gray-600 text-sm">
+                        <div className="flex items-center space-x-2 text-gray-600">
                             <FaBuilding className="text-primary-500" />
-                            <span className="font-medium truncate max-w-[200px]">{job.company}</span>
+                            <span className="font-medium">{job.company}</span>
                         </div>
                     </div>
 
-                    <div className="flex items-center space-x-1">
+                    <div className="flex items-center space-x-2">
                         <motion.button
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
                             onClick={() => setIsLiked(!isLiked)}
-                            className="p-1.5 rounded-full hover:bg-gray-50 transition-colors"
+                            className="p-2 rounded-full hover:bg-gray-100 transition-colors"
                         >
-                            <FaHeart className={`text-lg ${isLiked ? 'text-red-500' : 'text-gray-300'}`} />
+                            <FaHeart className={isLiked ? 'text-red-500' : 'text-gray-400'} />
+                        </motion.button>
+                        <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            className="p-2 rounded-full hover:bg-gray-100 transition-colors"
+                        >
+                            <FaShare className="text-gray-400" />
                         </motion.button>
                     </div>
                 </div>
 
-                {/* Skill Match Analysis Section */}
-                {job.skill_match_score !== undefined && (
-                    <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                        <div className="flex justify-between items-center mb-2">
-                            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Skill Compatability</div>
-                            <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${getSkillMatchColor(job.skill_match_score)}`}>
-                                {Math.round(job.skill_match_score)}% Covered
-                            </span>
+                {/* Details Grid */}
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div className="flex items-center space-x-2 text-gray-600">
+                        <div className="p-2 bg-primary-100 rounded-lg">
+                            <FaMapMarkerAlt className="text-primary-600" />
                         </div>
+                        <span className="text-sm">{job.location || 'Location not specified'}</span>
+                    </div>
 
-                        {/* Missing Skills Warning */}
-                        {job.missing_skills && job.missing_skills.length > 0 ? (
-                            <div className="text-xs">
-                                <div className="flex items-center text-red-500 font-medium mb-1">
-                                    <FaExclamationCircle className="mr-1" />
-                                    <span>Missing Skills:</span>
-                                </div>
-                                <div className="flex flex-wrap gap-1">
-                                    {job.missing_skills.slice(0, 3).map((skill, idx) => (
-                                        <span key={idx} className="bg-red-50 text-red-600 px-1.5 py-0.5 rounded border border-red-100">
-                                            {skill}
-                                        </span>
-                                    ))}
-                                    {job.missing_skills.length > 3 && (
-                                        <span className="text-gray-400 pl-1">+{job.missing_skills.length - 3}</span>
-                                    )}
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="text-xs text-green-600 flex items-center font-medium">
-                                <FaCheckCircle className="mr-1" />
-                                <span>All required skills matched!</span>
-                            </div>
+                    <div className="flex items-center space-x-2 text-gray-600">
+                        <div className="p-2 bg-secondary-100 rounded-lg">
+                            <FaBriefcase className="text-secondary-600" />
+                        </div>
+                        <span className="text-sm">{job.job_type || 'Full Time'}</span>
+                    </div>
+
+                    <div className="flex items-center space-x-2 text-gray-600">
+                        <div className="p-2 bg-accent-100 rounded-lg">
+                            <FaDollarSign className="text-accent-600" />
+                        </div>
+                        <span className="text-sm">{formatSalary(job.salary_min, job.salary_max, job.salary_currency)}</span>
+                    </div>
+
+                    <div className="flex items-center space-x-2 text-gray-600">
+                        <div className="p-2 bg-purple-100 rounded-lg">
+                            <FaClock className="text-purple-600" />
+                        </div>
+                        <span className="text-sm">
+                            {job.created_at ? formatDistanceToNow(new Date(job.created_at)) : 'Recently'} ago
+                        </span>
+                    </div>
+                </div>
+
+                {/* Description */}
+                <p className="text-gray-600 mb-4 line-clamp-2">
+                    {job.description || 'No description available'}
+                </p>
+
+                {/* Skills */}
+                {job.skills && job.skills.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-4">
+                        {job.skills.slice(0, 5).map((skill, index) => (
+                            <span
+                                key={index}
+                                className="px-3 py-1 bg-gradient-to-r from-gray-100 to-gray-50 text-gray-700 text-xs rounded-full border border-gray-200"
+                            >
+                                {skill}
+                            </span>
+                        ))}
+                        {job.skills.length > 5 && (
+                            <span className="px-3 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">
+                                +{job.skills.length - 5} more
+                            </span>
                         )}
                     </div>
                 )}
 
-                {/* Details Grid */}
-                <div className="grid grid-cols-2 gap-3 mb-3">
-                    <div className="flex items-center space-x-2 text-gray-600">
-                        <FaMapMarkerAlt className="text-primary-500 text-xs" />
-                        <span className="text-xs truncate" title={job.location}>{job.location || 'Remote'}</span>
-                    </div>
-
-                    <div className="flex items-center space-x-2 text-gray-600">
-                        <FaBriefcase className="text-secondary-500 text-xs" />
-                        <span className="text-xs truncate">{job.job_type || 'Full Time'}</span>
-                    </div>
-
-                    <div className="flex items-center space-x-2 text-gray-600">
-                        <FaDollarSign className="text-accent-500 text-xs" />
-                        <span className="text-xs truncate">{formatSalary(job.salary_min, job.salary_max, job.salary_currency)}</span>
-                    </div>
-
-                    <div className="flex items-center space-x-2 text-gray-600">
-                        <FaClock className="text-purple-500 text-xs" />
-                        <span className="text-xs">{job.created_at ? formatDistanceToNow(new Date(job.created_at)) : 'Recently'}</span>
-                    </div>
-                </div>
-
-                {/* Description Preview */}
-                <p className="text-gray-500 text-xs mb-3 line-clamp-2 min-h-[2.5em]">
-                    {job.description || 'No description available for this role.'}
-                </p>
-
                 {/* Footer */}
-                <div className="flex justify-between items-center pt-3 border-t border-gray-100">
+                <div className="flex justify-between items-center pt-4 border-t border-gray-200">
                     <div className="flex items-center space-x-1">
-                        <FaStar className="text-yellow-400 text-sm" />
-                        <span className="text-xs text-gray-500">Fast Response</span>
+                        <FaStar className="text-yellow-400" />
+                        <span className="text-sm text-gray-600">Easy Apply</span>
                     </div>
 
-                    <div className="flex space-x-2">
+                    <div className="flex space-x-3">
                         <Link
                             to={`/job/${job._id}`}
-                            className="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium hover:bg-gray-200 transition-colors"
+                            className="px-4 py-2 bg-gradient-to-r from-primary-500 to-secondary-500 text-white rounded-lg text-sm font-medium hover:shadow-lg transition-shadow"
                         >
-                            View
+                            View Details
                         </Link>
                         {job.url && (
                             <a
                                 href={job.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="px-3 py-1.5 bg-gradient-to-r from-primary-600 to-secondary-600 text-white rounded-md text-xs font-medium hover:shadow-md transition-all flex items-center"
+                                className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                             >
-                                Apply <FaExternalLinkAlt className="ml-1 text-[10px]" />
+                                <FaExternalLinkAlt className="text-gray-600" />
                             </a>
                         )}
                     </div>

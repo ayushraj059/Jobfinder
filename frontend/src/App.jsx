@@ -5,15 +5,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Navbar from './components/Navbar';
 import HomePage from './pages/HomePage';
 import JobDetailsPage from './pages/JobDetailsPage';
-import ResumeUploader from './components/ResumeUploader';
 import Dashboard from './pages/Dashboard';
-import ParticleBackground from './components/ParticleBackground';
 
 function App() {
     return (
         <Router>
             <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-                <ParticleBackground />
                 <Navbar />
                 <Toaster
                     position="top-right"

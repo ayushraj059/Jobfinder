@@ -49,18 +49,11 @@ cd smart-jobfinder
 ```bash
 cd backend
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+# On Windows:
+venv\Scripts\activate
+# On Mac/Linux:
+# source venv/bin/activate
 pip install -r requirements.txt
-```
-
-### Configure Environment Variables
-Create a .env file in the backend directory:
-
-```env
-MONGODB_URL=mongodb://localhost:27017/
-ADZUNA_APP_ID=your_adzuna_app_id
-ADZUNA_API_KEY=your_adzuna_api_key
-RAPIDAPI_KEY=your_rapidapi_key
 ```
 
 ### Frontend Setup
@@ -72,28 +65,31 @@ npm install
 
 ### Run the Application
 
-Using Docker:
-
+**Using Docker:**
 ```bash
 docker-compose up
 ```
 
-Without Docker:
+**Without Docker:**
 
+Terminal 1 - Backend:
 ```bash
-# Terminal 1 - Backend
 cd backend
 uvicorn app.main:app --reload
+```
 
-# Terminal 2 - Frontend
+Terminal 2 - Frontend:
+```bash
 cd frontend
 npm run dev
 ```
 
 ### Access the Application
 
-Frontend: http://localhost:3000
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:8000
+- API Documentation: http://localhost:8000/api/docs
 
-Backend API: http://localhost:8000
+## API Keys
 
-API Documentation: http://localhost:8000/api/docs
+The application uses Adzuna API by default. Keys are configured in `backend/.env`.

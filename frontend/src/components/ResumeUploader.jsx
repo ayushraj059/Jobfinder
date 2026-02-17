@@ -15,7 +15,6 @@ import {
     FaMapMarkerAlt
 } from 'react-icons/fa';
 import toast from 'react-hot-toast';
-import axios from 'axios';
 
 export default function ResumeUploader({ onAnalysisComplete }) {
     const [file, setFile] = useState(null);
@@ -50,8 +49,7 @@ export default function ResumeUploader({ onAnalysisComplete }) {
         multiple: false,
         accept: {
             'application/pdf': ['.pdf'],
-            'application/msword': ['.doc'],
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx']
+            'application/msword': ['.doc', '.docx'],
         }
     });
 

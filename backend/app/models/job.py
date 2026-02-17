@@ -1,6 +1,6 @@
 from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, List
+from pydantic import BaseModel, Field
+from typing import Optional, List, Union
 from bson import ObjectId
 
 class PyObjectId(ObjectId):
@@ -9,7 +9,7 @@ class PyObjectId(ObjectId):
         yield cls.validate
 
     @classmethod
-    def validate(cls, v, values):
+    def validate(cls, v):
         if not ObjectId.is_valid(v):
             raise ValueError("Invalid objectid")
         return ObjectId(v)
@@ -19,7 +19,7 @@ class PyObjectId(ObjectId):
         field_schema.update(type="string")
 
 class JobModel(BaseModel):
-    id: Optional[str] = Field(default=None, alias="_id")
+    id: Optional[PyObjectId] = Field(default_factory=PyObjectId, alias="_id")
     title: str
     company: str
     location: str
@@ -35,11 +35,11 @@ class JobModel(BaseModel):
     source: str
     external_id: str
 
-    model_config = ConfigDict(
-        populate_by_name=True,
-        arbitrary_types_allowed=True,
-        json_encoders={ObjectId: str},
-        json_schema_extra={
+    class Config:
+        allow_population_by_field_name = True
+        arbitrary_types_allowed = True
+        json_encoders = {ObjectId: str}
+        schema_extra = {
             "example": {
                 "title": "Senior Python Developer",
                 "company": "Tech Corp",
@@ -48,18 +48,16 @@ class JobModel(BaseModel):
                 "skills": ["Python", "FastAPI", "MongoDB"]
             }
         }
-    )
 
 class SearchHistoryModel(BaseModel):
-    id: Optional[str] = Field(default=None, alias="_id")
+    id: Optional[PyObjectId] = Field(default_factory=PyObjectId, alias="_id")
     query: str
     location: Optional[str] = None
     skills: List[str] = []
     results_count: int
     searched_at: datetime = Field(default_factory=datetime.utcnow)
     
-    model_config = ConfigDict(
-        populate_by_name=True,
-        arbitrary_types_allowed=True,
-        json_encoders={ObjectId: str}
-    )
+    class Config:
+        allow_population_by_field_name = True
+        arbitrary_types_allowed = True
+        json_encoders = {ObjectId: str}
