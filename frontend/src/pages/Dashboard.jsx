@@ -1,262 +1,210 @@
-// frontend/src/pages/Dashboard.jsx
+// src/pages/Dashboard.jsx
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
-    FaChartBar,
-    FaBrain,
-    FaGraduationCap,
-    FaRocket,
-    FaCheckCircle,
-    FaTimesCircle,
-    FaLightbulb,
-    FaArrowRight
-} from 'react-icons/fa';
-import { getRecommendations } from '../services/api';
-import JobList from '../components/JobList';
+    FiBriefcase,
+    FiUsers,
+    FiEye,
+    FiHeart,
+    FiTrendingUp,
+    FiClock,
+    FiMapPin,
+    FiDollarSign
+} from 'react-icons/fi';
+import StatCard from '../components/StatCard';
+import JobCard from '../components/JobCard';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { getRecommendations, getSearchHistory } from '../api';
 
-export default function Dashboard() {
-    const [userSkills, setUserSkills] = useState([]);
-    const [newSkill, setNewSkill] = useState('');
-    const [recommendations, setRecommendations] = useState([]);
-    const [analysis, setAnalysis] = useState(null);
-    const [loading, setLoading] = useState(false);
+const Dashboard = () => {
+    const [loading, setLoading] = useState(true);
+    const [stats, setStats] = useState([]);
+    const [recentJobs, setRecentJobs] = useState([]);
+    const [recommendedJobs, setRecommendedJobs] = useState([]);
 
-    const handleAddSkill = () => {
-        if (newSkill.trim() && !userSkills.includes(newSkill.trim())) {
-            setUserSkills([...userSkills, newSkill.trim()]);
-            setNewSkill('');
-        }
-    };
+    useEffect(() => {
+        loadDashboardData();
+    }, []);
 
-    const handleRemoveSkill = (skillToRemove) => {
-        setUserSkills(userSkills.filter(skill => skill !== skillToRemove));
-    };
-
-    const handleGetRecommendations = async () => {
+    const loadDashboardData = async () => {
         setLoading(true);
         try {
-            const response = await getRecommendations(userSkills, null, null, null);
-            setRecommendations(response.recommendations);
-            setAnalysis(response.analysis);
+            // Fetch recommendations (using default skills for now)
+            const recommendations = await getRecommendations({
+                skills: ['React', 'JavaScript', 'Frontend', 'Web Development'],
+                preferred_location: 'Remote'
+            });
+
+            // You might want to fetch stats from a real endpoint or keep them mocked for now
+            // as the backend doesn't seem to have a specific 'stats' endpoint yet.
+
+            setStats([
+                { label: 'Job Views', value: '1,234', change: '+12.5%', icon: FiEye, color: 'from-blue-500 to-indigo-500' },
+                { label: 'Applications', value: '28', change: '+23.1%', icon: FiBriefcase, color: 'from-green-500 to-emerald-500' },
+                { label: 'Profile Views', value: '456', change: '+8.2%', icon: FiUsers, color: 'from-purple-500 to-pink-500' },
+                { label: 'Saved Jobs', value: '12', change: '+5.7%', icon: FiHeart, color: 'from-orange-500 to-red-500' },
+            ]);
+
+            if (recommendations.success) {
+                setRecommendedJobs(recommendations.recommendations.slice(0, 4));
+                setRecentJobs(recommendations.recommendations.slice(4, 7)); // Using some recs as "recent" for now
+            }
+
         } catch (error) {
-            console.error('Error getting recommendations:', error);
+            console.error('Error loading dashboard:', error);
         } finally {
             setLoading(false);
         }
     };
 
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center h-96">
+                <LoadingSpinner />
+            </div>
+        );
+    }
+
     return (
-        <div className="pt-24 pb-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-7xl mx-auto">
-                {/* Header */}
-                <motion.div
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mb-8"
-                >
-                    <h1 className="text-3xl font-display font-bold mb-2">
-                        <span className="bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent">
-                            Your Skill Dashboard
-                        </span>
-                    </h1>
-                    <p className="text-gray-600">
-                        Track your skills, see matching jobs, and identify skills to learn
-                    </p>
-                </motion.div>
+        <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="space-y-6"
+        >
+            {/* Welcome Section */}
+            <div className="bg-gradient-to-r from-primary-600 to-accent-600 rounded-2xl p-6 text-white">
+                <h1 className="text-2xl font-bold mb-2">Welcome back, John! 👋</h1>
+                <p className="text-white/90">Here's what's happening with your job search today.</p>
+            </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Left Column - Skills Input */}
-                    <div className="lg:col-span-1">
-                        <motion.div
-                            initial={{ opacity: 0, x: -20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            className="bg-white rounded-xl shadow-lg p-6 sticky top-24"
-                        >
-                            <h2 className="text-xl font-bold mb-4 flex items-center space-x-2">
-                                <FaBrain className="text-primary-500" />
-                                <span>Your Skills</span>
-                            </h2>
+            {/* Stats Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {stats.map((stat, index) => (
+                    <StatCard key={stat.label} stat={stat} index={index} />
+                ))}
+            </div>
 
-                            {/* Skill Input */}
-                            <div className="flex mb-4">
-                                <input
-                                    type="text"
-                                    value={newSkill}
-                                    onChange={(e) => setNewSkill(e.target.value)}
-                                    onKeyPress={(e) => e.key === 'Enter' && handleAddSkill()}
-                                    placeholder="Add a skill (e.g., Python)"
-                                    className="flex-1 px-4 py-2 border border-gray-300 rounded-l-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                                />
-                                <button
-                                    onClick={handleAddSkill}
-                                    className="px-4 py-2 bg-primary-600 text-white rounded-r-lg hover:bg-primary-700"
-                                >
-                                    Add
-                                </button>
-                            </div>
-
-                            {/* Skills List */}
-                            <div className="flex flex-wrap gap-2 mb-6 min-h-[100px] p-3 bg-gray-50 rounded-lg">
-                                {userSkills.length > 0 ? (
-                                    userSkills.map((skill) => (
-                                        <span
-                                            key={skill}
-                                            className="inline-flex items-center px-3 py-1 bg-primary-100 text-primary-800 rounded-full text-sm"
-                                        >
-                                            {skill}
-                                            <button
-                                                onClick={() => handleRemoveSkill(skill)}
-                                                className="ml-2 text-primary-600 hover:text-primary-800"
-                                            >
-                                                <FaTimesCircle size={14} />
-                                            </button>
-                                        </span>
-                                    ))
-                                ) : (
-                                    <p className="text-gray-400 text-sm w-full text-center py-4">
-                                        Add your skills to get personalized recommendations
-                                    </p>
-                                )}
-                            </div>
-
-                            {/* Get Recommendations Button */}
-                            <button
-                                onClick={handleGetRecommendations}
-                                disabled={loading}
-                                className="w-full py-3 bg-gradient-to-r from-primary-500 to-secondary-500 text-white rounded-lg font-semibold hover:shadow-lg transition-shadow disabled:opacity-50 flex items-center justify-center space-x-2"
-                            >
-                                {loading ? (
-                                    <LoadingSpinner />
-                                ) : (
-                                    <>
-                                        <FaRocket />
-                                        <span>Get Recommendations</span>
-                                    </>
-                                )}
-                            </button>
-
-                            {/* Analysis Summary */}
-                            {analysis && analysis.skill_analysis && (
-                                <div className="mt-6 pt-6 border-t border-gray-200">
-                                    <h3 className="font-semibold mb-3 flex items-center space-x-2">
-                                        <FaChartBar className="text-primary-500" />
-                                        <span>Skill Analysis</span>
-                                    </h3>
-
-                                    {/* Job Distribution */}
-                                    <div className="space-y-2 mb-4">
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-gray-600">High Match Jobs</span>
-                                            <span className="font-semibold text-green-600">
-                                                {analysis.skill_analysis.job_distribution?.high_match || 0}
-                                            </span>
+            {/* Recent Activity */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2">
+                    <div className="bg-white rounded-xl shadow-soft p-6">
+                        <h2 className="text-lg font-semibold text-gray-900 mb-4">Top Recommendations</h2>
+                        <div className="space-y-4">
+                            {recentJobs.map((job, index) => (
+                                <div key={job.external_id || index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                    <div className="flex items-center space-x-3">
+                                        <div className="w-10 h-10 bg-gradient-to-br from-primary-100 to-accent-100 rounded-lg flex items-center justify-center">
+                                            <FiBriefcase className="text-primary-600" />
                                         </div>
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-gray-600">Medium Match Jobs</span>
-                                            <span className="font-semibold text-yellow-600">
-                                                {analysis.skill_analysis.job_distribution?.medium_match || 0}
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-gray-600">Potential Jobs</span>
-                                            <span className="font-semibold text-orange-600">
-                                                {analysis.skill_analysis.job_distribution?.low_match || 0}
-                                            </span>
+                                        <div>
+                                            <p className="font-medium text-gray-900">{job.title}</p>
+                                            <p className="text-sm text-gray-500">{job.company}</p>
                                         </div>
                                     </div>
-
-                                    {/* Top Skills to Learn */}
-                                    {analysis.skill_analysis.top_skills_to_learn?.length > 0 && (
-                                        <div>
-                                            <p className="text-sm font-medium text-gray-700 mb-2 flex items-center space-x-1">
-                                                <FaGraduationCap className="text-yellow-500" />
-                                                <span>Top skills to learn:</span>
-                                            </p>
-                                            <div className="space-y-2">
-                                                {analysis.skill_analysis.top_skills_to_learn.slice(0, 5).map((skill, index) => (
-                                                    <div key={skill} className="flex items-center justify-between text-sm">
-                                                        <span className="text-gray-600">{skill}</span>
-                                                        <span className="text-primary-600 font-medium">
-                                                            +{analysis.skill_analysis.skill_frequencies?.[skill] || 0} jobs
-                                                        </span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
+                                    <div className="text-right">
+                                        <p className="text-sm font-medium text-gray-900">
+                                            {job.salary_min ? `$${job.salary_min.toLocaleString()}` : 'Salary N/A'}
+                                        </p>
+                                        <p className="text-xs text-gray-500">{job.location}</p>
+                                    </div>
                                 </div>
+                            ))}
+                            {recentJobs.length === 0 && (
+                                <p className="text-gray-500 text-sm">No recent jobs found.</p>
                             )}
-                        </motion.div>
+                        </div>
                     </div>
+                </div>
 
-                    {/* Right Column - Recommendations */}
-                    <div className="lg:col-span-2">
-                        <motion.div
-                            initial={{ opacity: 0, x: 20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                        >
-                            {/* Message Banner */}
-                            {analysis && (
-                                <div className={`mb-6 p-4 rounded-lg ${analysis.skills_detected
-                                        ? 'bg-green-50 border border-green-200'
-                                        : 'bg-yellow-50 border border-yellow-200'
-                                    }`}>
-                                    <p className="flex items-center space-x-2">
-                                        {analysis.skills_detected ? (
-                                            <FaCheckCircle className="text-green-500" />
-                                        ) : (
-                                            <FaLightbulb className="text-yellow-500" />
-                                        )}
-                                        <span className={analysis.skills_detected ? 'text-green-700' : 'text-yellow-700'}>
-                                            {analysis.message || analysis.skill_analysis?.message}
-                                        </span>
-                                    </p>
+                <div className="lg:col-span-1">
+                    <div className="bg-white rounded-xl shadow-soft p-6">
+                        <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Stats</h2>
+                        <div className="space-y-4">
+                            <div>
+                                <div className="flex justify-between text-sm mb-1">
+                                    <span className="text-gray-600">Profile Completion</span>
+                                    <span className="font-medium text-gray-900">85%</span>
                                 </div>
-                            )}
+                                <div className="w-full bg-gray-200 rounded-full h-2">
+                                    <div className="bg-gradient-to-r from-primary-500 to-accent-500 h-2 rounded-full" style={{ width: '85%' }}></div>
+                                </div>
+                            </div>
 
-                            {/* Job List */}
-                            {loading ? (
-                                <div className="flex justify-center items-center h-64 bg-white rounded-xl">
-                                    <LoadingSpinner />
+                            <div>
+                                <div className="flex justify-between text-sm mb-1">
+                                    <span className="text-gray-600">Application Response</span>
+                                    <span className="font-medium text-gray-900">45%</span>
                                 </div>
-                            ) : (
-                                <>
-                                    {recommendations.length > 0 ? (
-                                        <>
-                                            <p className="text-sm text-gray-600 mb-4">
-                                                Showing {recommendations.length} jobs based on your skills
-                                            </p>
-                                            <JobList jobs={recommendations} />
-                                        </>
-                                    ) : (
-                                        <div className="bg-white rounded-xl p-12 text-center">
-                                            <FaBrain className="text-6xl text-gray-300 mx-auto mb-4" />
-                                            <h3 className="text-xl font-semibold text-gray-700 mb-2">
-                                                No Recommendations Yet
-                                            </h3>
-                                            <p className="text-gray-500 mb-6">
-                                                Add your skills and click "Get Recommendations" to see matching jobs
-                                            </p>
-                                            <div className="flex justify-center space-x-4">
-                                                {['Python', 'JavaScript', 'React', 'Data Science'].map((skill) => (
-                                                    <button
-                                                        key={skill}
-                                                        onClick={() => setUserSkills([...userSkills, skill])}
-                                                        className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
-                                                    >
-                                                        + {skill}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </>
-                            )}
-                        </motion.div>
+                                <div className="w-full bg-gray-200 rounded-full h-2">
+                                    <div className="bg-gradient-to-r from-green-500 to-emerald-500 h-2 rounded-full" style={{ width: '45%' }}></div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div className="flex justify-between text-sm mb-1">
+                                    <span className="text-gray-600">Interview Rate</span>
+                                    <span className="font-medium text-gray-900">30%</span>
+                                </div>
+                                <div className="w-full bg-gray-200 rounded-full h-2">
+                                    <div className="bg-gradient-to-r from-yellow-500 to-orange-500 h-2 rounded-full" style={{ width: '30%' }}></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="mt-6 pt-6 border-t border-gray-200">
+                            <h3 className="font-medium text-gray-900 mb-3">Upcoming Interviews</h3>
+                            <div className="space-y-3">
+                                <div className="flex items-center space-x-3">
+                                    <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                                        <FiClock className="text-green-600" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-medium">Technical Interview</p>
+                                        <p className="text-xs text-gray-500">Tomorrow, 2:00 PM</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center space-x-3">
+                                    <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                                        <FiClock className="text-blue-600" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-medium">HR Round</p>
+                                        <p className="text-xs text-gray-500">Wednesday, 11:00 AM</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+
+            {/* Recommended Jobs */}
+            <div className="bg-white rounded-xl shadow-soft p-6">
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-lg font-semibold text-gray-900">Recommended for You</h2>
+                    <button className="text-primary-600 hover:text-primary-700 text-sm font-medium">
+                        View All
+                    </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {recommendedJobs.map((job) => (
+                        <JobCard key={job.external_id} job={{
+                            ...job,
+                            id: job.external_id,
+                            logo: job.logo || null,
+                            matchScore: job.matchScore || Math.floor(Math.random() * 30) + 70 // Mock score if missing
+                        }} compact />
+                    ))}
+                    {recommendedJobs.length === 0 && (
+                        <div className="col-span-2 text-center py-4 text-gray-500">
+                            No recommendations found.
+                        </div>
+                    )}
+                </div>
+            </div>
+        </motion.div>
     );
-}
+};
+
+export default Dashboard;

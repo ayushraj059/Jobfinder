@@ -16,7 +16,7 @@ export default function JobList({ jobs }) {
     return (
         <div className="space-y-4">
             {jobs.map((job) => (
-                <JobCard key={job._id || job.external_id} job={job} />
+                <JobCard key={job.id || job._id || job.external_id} job={job} />
             ))}
         </div>
     );

@@ -4,7 +4,7 @@ Smart JobFinder is a full-stack web application that provides intelligent job re
 
 ## Features
 
-- 🔍 Real-time job search from multiple external APIs (Adzuna, JSearch)
+- 🔍 Real-time job search from JSearch (RapidAPI)
 - 🤖 AI-powered job recommendations based on skills matching
 - 💾 Caching system to reduce external API calls
 - 📱 Responsive UI with Tailwind CSS
@@ -18,7 +18,7 @@ Smart JobFinder is a full-stack web application that provides intelligent job re
 - Python FastAPI
 - MongoDB with PyMongo
 - Scikit-learn for TF-IDF similarity
-- External APIs: Adzuna, JSearch (RapidAPI)
+- External APIs: JSearch (RapidAPI)
 - Docker for containerization
 
 ### Frontend
@@ -92,4 +92,4 @@ npm run dev
 
 ## API Keys
 
-The application uses Adzuna API by default. Keys are configured in `backend/.env`.
+The application uses JSearch API via RapidAPI. Keys are configured in `backend/.env`.

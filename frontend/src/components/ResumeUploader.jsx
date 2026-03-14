@@ -62,78 +62,41 @@ export default function ResumeUploader({ onAnalysisComplete }) {
         // Simulate progress
         const interval = setInterval(() => {
             setUploadProgress(prev => {
-                if (prev >= 100) {
-                    clearInterval(interval);
-                    return 100;
+                if (prev >= 90) {
+                    return 90; // Hold at 90 until complete
                 }
                 return prev + 10;
             });
         }, 300);
 
         try {
-            // Simulate API call - in production, replace with actual API
-            setTimeout(() => {
-                // Enhanced mock analysis with more skills
-                const mockAnalysis = {
-                    name: "John Doe",
-                    email: "john.doe@example.com",
-                    phone: "+1 (555) 123-4567",
-                    location: "San Francisco, CA",
-                    skills: [
-                        "Python", "JavaScript", "React", "Node.js", "MongoDB",
-                        "AWS", "Docker", "Kubernetes", "Machine Learning",
-                        "Data Analysis", "TensorFlow", "PyTorch", "TypeScript",
-                        "Express.js", "PostgreSQL", "Redis", "Jenkins", "Git",
-                        "REST APIs", "GraphQL", "Redux", "Next.js", "Tailwind CSS"
-                    ],
-                    experience: [
-                        {
-                            company: "Tech Corp",
-                            role: "Senior Developer",
-                            duration: "2020 - Present",
-                            description: "Led development of microservices architecture"
-                        },
-                        {
-                            company: "StartUp Inc",
-                            role: "Full Stack Developer",
-                            duration: "2018 - 2020",
-                            description: "Developed responsive web applications"
-                        }
-                    ],
-                    education: {
-                        degree: "B.S. Computer Science",
-                        university: "Stanford University",
-                        year: "2018"
-                    },
-                    recommendedRoles: [
-                        "Senior Software Engineer",
-                        "Tech Lead",
-                        "Machine Learning Engineer",
-                        "Full Stack Developer",
-                        "Cloud Architect",
-                        "DevOps Engineer"
-                    ],
-                    skillMatch: {
-                        technical: 85,
-                        leadership: 70,
-                        communication: 90
-                    }
-                };
+            const formData = new FormData();
+            formData.append('file', file);
 
-                setAnalysis(mockAnalysis);
+            // Import dynamically to avoid circular dependencies if any, or just assume it's available
+            const { uploadResume } = await import('../api');
+
+            const result = await uploadResume(formData);
+
+            clearInterval(interval);
+            setUploadProgress(100);
+
+            if (result.success) {
+                setAnalysis(result.analysis);
 
                 // Call the callback with analysis data
                 if (onAnalysisComplete) {
-                    onAnalysisComplete(mockAnalysis);
+                    onAnalysisComplete(result.analysis);
                 }
 
-                toast.success('Resume analyzed successfully! Finding matching jobs...');
-                setUploading(false);
-                clearInterval(interval);
-            }, 3000);
-
+                toast.success('Resume analyzed successfully!');
+            } else {
+                toast.error('Failed to analyze resume');
+            }
         } catch (error) {
-            toast.error('Failed to analyze resume');
+            console.error(error);
+            toast.error('Failed to upload resume');
+        } finally {
             setUploading(false);
             clearInterval(interval);
         }
@@ -173,8 +136,8 @@ export default function ResumeUploader({ onAnalysisComplete }) {
                             whileTap={{ scale: 0.98 }}
                             {...getRootProps()}
                             className={`border-3 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${isDragActive
-                                    ? 'border-primary-500 bg-primary-50'
-                                    : 'border-gray-300 hover:border-primary-400 hover:bg-gray-50'
+                                ? 'border-primary-500 bg-primary-50'
+                                : 'border-gray-300 hover:border-primary-400 hover:bg-gray-50'
                                 }`}
                         >
                             <input {...getInputProps()} />

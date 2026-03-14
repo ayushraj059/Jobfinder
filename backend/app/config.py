@@ -8,13 +8,9 @@ class Config:
     MONGODB_URL = os.getenv("MONGODB_URL", "mongodb://localhost:27017/")
     DATABASE_NAME = "smart_jobfinder"
     
-    # API Keys
-    ADZUNA_APP_ID = os.getenv("ADZUNA_APP_ID")
-    ADZUNA_API_KEY = os.getenv("ADZUNA_API_KEY")
-    
-    # JSearch API (alternative)
+    # JSearch API
     RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY")
-    RAPIDAPI_HOST = "jsearch.p.rapidapi.com"
+    RAPIDAPI_HOST = os.getenv("RAPIDAPI_HOST", "jsearch.p.rapidapi.com")
     
     # Cache settings
     CACHE_EXPIRY_HOURS = 24

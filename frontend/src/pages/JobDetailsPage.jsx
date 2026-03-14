@@ -14,6 +14,7 @@ import {
     FaTags
 } from 'react-icons/fa';
 import { formatDistanceToNow } from 'date-fns';
+import { resolveApplyUrl } from '../components/ApplyButton';
 
 export default function JobDetailsPage() {
     const { id } = useParams();
@@ -46,6 +47,8 @@ export default function JobDetailsPage() {
             <Link to="/" className="text-primary-600 hover:underline mt-4 inline-block">Return Home</Link>
         </div>
     );
+
+    const applyUrl = resolveApplyUrl(job);
 
     return (
         <div className="pt-24 pb-12 px-4 sm:px-6 lg:px-8">
@@ -92,11 +95,11 @@ export default function JobDetailsPage() {
                                 </p>
                             </div>
 
-                            {job.url && (
+                            {applyUrl && (
                                 <motion.a
                                     whileHover={{ scale: 1.05 }}
                                     whileTap={{ scale: 0.95 }}
-                                    href={job.url}
+                                    href={applyUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="bg-gradient-to-r from-primary-600 to-secondary-600 text-white px-8 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all flex items-center"

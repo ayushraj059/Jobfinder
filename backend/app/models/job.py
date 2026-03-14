@@ -19,6 +19,9 @@ class JobModel(BaseModel):
     category: Optional[str] = None
     skills: List[str] = []
     url: Optional[str] = None
+    direct_apply_url: Optional[str] = None
+    fallback_apply_url: Optional[str] = None
+    is_direct_apply: bool = False
     created_at: datetime = Field(default_factory=datetime.utcnow)
     source: str
     external_id: str
